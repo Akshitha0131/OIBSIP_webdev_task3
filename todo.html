@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To-Do List Web App</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Poppins", sans-serif;
+      transition: all 0.3s ease;
+    }
+
+    body {
+      background: linear-gradient(135deg, #fdfbfb, #ebedee);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      color: #333;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 650px;
+      background: #ffffffcc;
+      backdrop-filter: blur(8px);
+      margin-top: 50px;
+      padding: 30px 25px;
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .header h1 {
+      font-size: 30px;
+      font-weight: 600;
+      color: #2d4b7f;
+      margin-bottom: 8px;
+    }
+
+    .header p {
+      font-size: 15px;
+      color: #666;
+      margin: 0;
+    }
+
+    /* ===== INPUT AREA ===== */
+    .task-input {
+      display: flex;
+      justify-content: space-between;
+      margin: 25px 0;
+    }
+
+    #taskInput {
+      flex: 1;
+      padding: 12px 14px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      background: #f8f9fa;
+    }
+
+    #taskInput:focus {
+      border-color: #a3c9ff;
+      background: #fff;
+    }
+
+    #addBtn {
+      margin-left: 10px;
+      background: #a3c9ff;
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(163,201,255,0.5);
+    }
+
+    #addBtn:hover {
+      background: #6fa8ff;
+      transform: translateY(-2px);
+    }
+
+    /* ===== TASK SECTIONS ===== */
+    .task-section {
+      margin-top: 25px;
+    }
+
+    .task-section h2 {
+      color: #2d4b7f;
+      border-bottom: 2px solid #e0e7ff;
+      padding-bottom: 6px;
+      font-weight: 500;
+    }
+
+    ul {
+      list-style-type: none;
+      padding: 0;
+      margin-top: 10px;
+    }
+
+    li {
+      background: #ffffff;
+      margin: 10px 0;
+      padding: 14px 16px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      animation: fadeIn 0.4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    li:hover {
+      background: #f5f9ff;
+    }
+
+    .task-details {
+      flex-grow: 1;
+    }
+
+    .task-time {
+      font-size: 0.8em;
+      color: #777;
+    }
+
+    .actions button {
+      margin-left: 6px;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 10px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .complete-btn {
+      background-color: #98e6a3;
+      color: #2d5a31;
+    }
+
+    .edit-btn {
+      background-color: #ffd86b;
+      color: #5c4900;
+    }
+
+    .delete-btn {
+      background-color: #ff9b9b;
+      color: #fff;
+    }
+
+    .actions button:hover {
+      opacity: 0.85;
+      transform: scale(1.05);
+    }
+
+    .empty-msg {
+      color: #aaa;
+      font-style: italic;
+      text-align: center;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ===== HEADER ===== -->
+    <div class="header">
+      <h1>📝 To-Do List Web App</h1>
+      <p>Organize your daily tasks easily — add, edit, complete, or delete with one click.</p>
+    </div>
+
+    <!-- ===== INPUT ===== -->
+    <div class="task-input">
+      <input type="text" id="taskInput" placeholder="Enter your task here...">
+      <button id="addBtn" onclick="addTask()">Add</button>
+    </div>
+
+    <!-- ===== PENDING ===== -->
+    <div class="task-section">
+      <h2>⏳ Pending Tasks</h2>
+      <ul id="pendingTasks"></ul>
+      <p id="noPending" class="empty-msg">No pending tasks — all caught up! 🎉</p>
+    </div>
+
+    <!-- ===== COMPLETED ===== -->
+    <div class="task-section">
+      <h2>✅ Completed Tasks</h2>
+      <ul id="completedTasks"></ul>
+      <p id="noCompleted" class="empty-msg">No completed tasks yet — keep going 💪</p>
+    </div>
+  </div>
+
+  <script>
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    function saveTasks() {
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    function renderTasks() {
+      const pendingList = document.getElementById("pendingTasks");
+      const completedList = document.getElementById("completedTasks");
+      pendingList.innerHTML = "";
+      completedList.innerHTML = "";
+
+      let hasPending = false, hasCompleted = false;
+
+      tasks.forEach(task => {
+        const li = document.createElement("li");
+
+        const details = document.createElement("div");
+        details.className = "task-details";
+        details.innerHTML = `<strong>${task.text}</strong><br>
+          <span class="task-time">Added: ${task.added}${
+            task.completedAt ? `<br>Completed: ${task.completedAt}` : ""
+          }</span>`;
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        const completeBtn = document.createElement("button");
+        completeBtn.textContent = task.completed ? "Undo" : "Done";
+        completeBtn.className = "complete-btn";
+        completeBtn.onclick = () => toggleComplete(task);
+
+        const editBtn = document.createElement("button");
+        editBtn.textContent = "Edit";
+        editBtn.className = "edit-btn";
+        editBtn.onclick = () => editTask(task);
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "✕";
+        deleteBtn.className = "delete-btn";
+        deleteBtn.onclick = () => deleteTask(task);
+
+        actions.appendChild(completeBtn);
+        actions.appendChild(editBtn);
+        actions.appendChild(deleteBtn);
+
+        li.appendChild(details);
+        li.appendChild(actions);
+
+        if (task.completed) {
+          completedList.appendChild(li);
+          hasCompleted = true;
+        } else {
+          pendingList.appendChild(li);
+          hasPending = true;
+        }
+      });
+
+      document.getElementById("noPending").style.display = hasPending ? "none" : "block";
+      document.getElementById("noCompleted").style.display = hasCompleted ? "none" : "block";
+    }
+
+    function addTask() {
+      const input = document.getElementById("taskInput");
+      const text = input.value.trim();
+      if (!text) return alert("Please enter a task!");
+      const newTask = {
+        text,
+        added: new Date().toLocaleString(),
+        completed: false,
+        completedAt: null
+      };
+      tasks.push(newTask);
+      input.value = "";
+      saveTasks();
+      renderTasks();
+    }
+
+    function toggleComplete(task) {
+      task.completed = !task.completed;
+      task.completedAt = task.completed ? new Date().toLocaleString() : null;
+      saveTasks();
+      renderTasks();
+    }
+
+    function editTask(task) {
+      const newText = prompt("Edit your task:", task.text);
+      if (newText && newText.trim() !== "") {
+        task.text = newText.trim();
+        saveTasks();
+        renderTasks();
+      }
+    }
+
+    function deleteTask(task) {
+      if (confirm("Delete this task?")) {
+        tasks = tasks.filter(t => t !== task);
+        saveTasks();
+        renderTasks();
+      }
+    }
+
+    renderTasks();
+  </script>
+</body>
+</html>
