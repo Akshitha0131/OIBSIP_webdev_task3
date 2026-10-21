@@ -1,4 +1,4 @@
-# Task 3 – A Basic To-Do Web App
+A Basic To-Do Web App
 
 ## Description
 
